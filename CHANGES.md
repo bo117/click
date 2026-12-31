@@ -2,6 +2,9 @@
 
 Unreleased
 
+- Include the derived environment variable in option error hints when
+  `show_envvar=True` and `auto_envvar_prefix` is set. {issue}`3914`
+
 - The old parser, deprecated in 8.2, is removed. {meth}`Command.parse_args`
   parses arguments directly. {issue}`2205`
 

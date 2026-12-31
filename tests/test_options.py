@@ -1142,6 +1142,63 @@ def test_missing_envvar_sequence(runner, envvar, expected):
     assert f"Error: Missing option {expected}." in result.output
 
 
+def test_missing_auto_envvar(runner):
+    """The error hint names the auto_envvar_prefix variable when show_envvar is set."""
+    option = click.Option(["--port"], type=int, show_envvar=True, required=True)
+    cmd = click.Command(
+        "cli", context_settings={"auto_envvar_prefix": "MYAPP"}, params=[option]
+    )
+    result = runner.invoke(cmd)
+    assert result.exit_code == 2
+    assert "Error: Missing option '--port' (env var: 'MYAPP_PORT')." in result.output
+
+    result = runner.invoke(cmd, ["--port", "not-a-number"])
+    assert result.exit_code == 2
+    assert "(env var: 'MYAPP_PORT')" in result.output
+
+    option_explicit = click.Option(
+        ["--port"], envvar="EXPLICIT_PORT", show_envvar=True, required=True
+    )
+    result = runner.invoke(
+        click.Command(
+            "cli",
+            context_settings={"auto_envvar_prefix": "MYAPP"},
+            params=[option_explicit],
+        )
+    )
+    assert result.exit_code == 2
+    assert "Error: Missing option '--port' (env var: 'EXPLICIT_PORT')." in result.output
+
+    option_no_auto = click.Option(
+        ["--port"],
+        allow_from_autoenv=False,
+        show_envvar=True,
+        required=True,
+    )
+    result = runner.invoke(
+        click.Command(
+            "cli",
+            context_settings={"auto_envvar_prefix": "MYAPP"},
+            params=[option_no_auto],
+        )
+    )
+    assert result.exit_code == 2
+    assert "Error: Missing option '--port'." in result.output
+
+    option_no_show = click.Option(["--port"], show_envvar=False, required=True)
+    result = runner.invoke(
+        click.Command(
+            "cli",
+            context_settings={"auto_envvar_prefix": "MYAPP"},
+            params=[option_no_show],
+        )
+    )
+    assert result.exit_code == 2
+    assert "Error: Missing option '--port'." in result.output
+
+    assert option.get_error_hint(None) == "'--port'"
+
+
 def test_case_insensitive_choice(runner):
     @click.command()
     @click.option("--foo", type=click.Choice(["Orange", "Apple"], case_sensitive=False))
